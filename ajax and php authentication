@@ -1,0 +1,106 @@
+database structure-
+
+CREATE DATABASE simple_auth;
+
+USE simple_auth;
+
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(100),
+  password VARCHAR(100)
+);
+
+INSERT INTO users (username, password) VALUES ('admin','12345');
+
+
+db.php--
+
+<?php
+$conn = mysqli_connect("localhost", "root", "", "simple_auth");
+
+if (!$conn) {
+    echo "Database Connection Failed!";
+}
+?>
+
+index.html--
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+</head>
+<body>
+
+<h3>Login</h3>
+
+<input type="text" id="username" placeholder="Username"><br><br>
+<input type="password" id="password" placeholder="Password"><br><br>
+<button onclick="login()">Login</button>
+
+<p id="msg"></p>
+
+<script>
+function login() {
+    let uname = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "login.php", true);
+    xhr.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xhr.onload = function() {
+        if (this.responseText.trim() === "success") {
+            window.location = "home.php";
+        } else {
+            document.getElementById("msg").innerHTML = "Invalid Login!";
+        }
+    }
+    xhr.send("username=" + uname + "&password=" + pass);
+}
+</script>
+
+</body>
+</html>
+
+
+login.php--
+
+<?php
+session_start();
+include "db.php";
+
+$username = $_POST['username'];
+$password = $_POST['password'];
+
+$sql = "SELECT * FROM users WHERE username='$username' AND password='$password'";
+$result = mysqli_query($conn, $sql);
+
+if (mysqli_num_rows($result) == 1) {
+    $_SESSION['user'] = $username;
+    echo "success";
+} else {
+    echo "error";
+}
+?>
+
+home.php--
+
+<?php
+session_start();
+if(!isset($_SESSION['user'])){
+    header("Location: index.html");
+    exit();
+}
+?>
+
+<h2>Welcome, <?php echo $_SESSION['user']; ?> 😊</h2>
+<a href="logout.php">Logout</a>
+
+
+logout.php--
+<?php
+session_start();
+session_destroy();
+header("Location: index.html");
+exit();
+?>
